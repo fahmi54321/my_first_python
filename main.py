@@ -1,21 +1,35 @@
-from question_model import Question
-from data import question_data
-from quiz_brain import QuizBrain
-from ui import QuizInterface
+import requests
+from twilio.rest import Client
 
-question_bank = []
-for question in question_data:
-    question_text = question["question"]
-    question_answer = question["correct_answer"]
-    new_question = Question(question_text, question_answer)
-    question_bank.append(new_question)
+OWM_Endpoint = "https://api.openweathermap.org/data/2.5/forecast"
+api_key = "xxx"
+auth_token = "xxx"
+api_secret = "xxx"
+account_sid = "xxx"
 
+weather_params = {
+    "lat": -7.28321136677068,
+    "lon": 112.75278495072769,
+    "appid": api_key,
+    "cnt": 4,
+}
 
-quiz = QuizBrain(question_bank)
-quiz_ui = QuizInterface(quiz)
+response = requests.get(OWM_Endpoint, params=weather_params)
+response.raise_for_status()
+weather_data = response.json()
 
-# while quiz.still_has_questions():
-#     quiz.next_question()
+will_rain = False
+for hour_data in weather_data["list"]:
+    condition_code = hour_data["weather"][0]["id"]
+    if int(condition_code) < 700:
+        will_rain = True
+if will_rain:
+    client = Client(auth_token, api_secret, account_sid)
 
-print("You've completed the quiz")
-print(f"Your final score was: {quiz.score}/{quiz.question_number}")
+    message = client.messages.create(
+        body="sms_appointment_reminders",
+        from_="+17372212163",
+        to="xxx",
+    )
+
+    print(message.status)
